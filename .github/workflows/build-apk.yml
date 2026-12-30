@@ -2,8 +2,17 @@ name: Build Talq APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag to publish APK (e.g. v18.0)'
+        required: false
+        type: string
+        default: ''
   push:
     branches: [ main ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -31,3 +40,20 @@ jobs:
         with:
           name: talq-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          ASSET="Talq-${TAG}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$ASSET"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" \
+              --target "$GITHUB_SHA" \
+              --title "Talq ${TAG}" \
+              --notes "الإصدار ${TAG} من تطبيق طَلْق للأندرويد (مبني بصيغة debug من ملفات المشروع المصدرية)."
+          fi
