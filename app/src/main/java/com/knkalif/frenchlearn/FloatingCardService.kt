@@ -71,6 +71,7 @@ class FloatingCardService : Service(), TextToSpeech.OnInitListener {
     private var popupWebView: NoSuggestWebView? = null
     private var loadedWordId: String = ""
     private var isExpanded = false
+    private var isAppInForeground = false
 
     private lateinit var repo: WordQueueRepository
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -144,8 +145,27 @@ class FloatingCardService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    companion object {
+        const val ACTION_SET_FOREGROUND = "com.knkalif.frenchlearn.ACTION_SET_FOREGROUND"
+        const val EXTRA_FOREGROUND = "extra_foreground"
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ensureForeground()
+        if (intent?.action == ACTION_SET_FOREGROUND) {
+            isAppInForeground = intent.getBooleanExtra(EXTRA_FOREGROUND, false)
+            if (isAppInForeground) {
+                isExpanded = false
+                cardBackdrop?.visibility = View.GONE
+                bubbleView?.visibility = View.GONE
+                return START_STICKY
+            }
+        }
+        if (isAppInForeground) {
+            cardBackdrop?.visibility = View.GONE
+            bubbleView?.visibility = View.GONE
+            return START_STICKY
+        }
         val q = repo.getPendingQueue()
         if (q.length() == 0) {
             stopSelf()

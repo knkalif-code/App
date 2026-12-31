@@ -21,7 +21,7 @@ object OAuthBridge {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 ctx.startActivity(fallback)
-            } catch (_: Exception) {}
+            } catch (e: Exception) { android.util.Log.w("TalqOAuth", e.message ?: "error") }
         }
     }
 

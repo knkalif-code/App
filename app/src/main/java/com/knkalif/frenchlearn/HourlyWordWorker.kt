@@ -30,7 +30,7 @@ class HourlyWordWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, par
                     Intent(applicationContext, FloatingCardService::class.java)
                 )
                 return Result.success()
-            } catch (_: Exception) {}
+            } catch (e: Exception) { android.util.Log.w("TalqWorker", e.message ?: "error") }
         }
 
         val first = repo.getPendingQueue().optJSONObject(0)

@@ -109,7 +109,8 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 webReady = true
-                syncCompletedFromBubble()
+                notifyBubbleForeground(true)
+        syncCompletedFromBubble()
                 handleOAuthIntent(intent)
             }
         }
@@ -152,6 +153,29 @@ class MainActivity : AppCompatActivity() {
         val accTokJs = JSONObject.quote(creds.second)
         webView.evaluateJavascript("window.dftCompleteGoogleBridge && window.dftCompleteGoogleBridge($idTokJs, $accTokJs);", null)
         intent?.data = null
+    }
+
+    private fun notifyBubbleForeground(inForeground: Boolean) {
+        try {
+            val i = Intent(this, FloatingCardService::class.java).apply {
+                action = FloatingCardService.ACTION_SET_FOREGROUND
+                putExtra(FloatingCardService.EXTRA_FOREGROUND, inForeground)
+            }
+            if (!inForeground) {
+                val repo = WordQueueRepository(this)
+                if (repo.getPendingQueue().length() == 0) return
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
+            } else {
+                startService(i)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("TalqMain", "bubble fg notify: ${e.message}")
+        }
+    }
+
+    override fun onPause() {
+        notifyBubbleForeground(false)
+        super.onPause()
     }
 
     override fun onResume() {
